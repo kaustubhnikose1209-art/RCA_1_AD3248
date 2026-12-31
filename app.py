@@ -1,151 +1,129 @@
 
 import streamlit as st
 import pandas as pd
-from sklearn.linear_model import LogisticRegression
-from sklearn.preprocessing import LabelEncoder
+from sklearn.linear_model import LinearRegression
 
 st.set_page_config(
-    page_title="DriveSelect | Transmission Predictor",
-    page_icon="🚘",
+    page_title="CarWise - Price Estimator",
+    page_icon="🚙",
     layout="wide"
 )
 
-# Custom styling
+# Styling
 st.markdown("""
 <style>
 .stApp {
-    background-color: #f3f6fb;
-    color: #172b4d;
+    background-color: #f1f5f4;
 }
-.main-title {
-    font-size: 40px;
-    font-weight: 800;
-    color: #173b70;
+[data-testid="stSidebar"] {
+    background-color: #173b3a;
 }
-.subtitle {
-    font-size: 16px;
-    color: #63758c;
+[data-testid="stSidebar"] * {
+    color: white !important;
 }
-.panel {
-    background-color: white;
-    padding: 25px;
-    border-radius: 16px;
-    border: 1px solid #dce5f0;
-    margin-bottom: 15px;
-}
-.result {
-    background: linear-gradient(120deg, #1769aa, #3989d8);
-    color: white;
-    text-align: center;
+.header {
+    background-color: #173b3a;
     padding: 30px;
     border-radius: 16px;
-}
-.result h1, .result h2 {
     color: white;
+    margin-bottom: 25px;
+}
+.header h1 {
+    color: white;
+    font-size: 36px;
+}
+.header p {
+    color: #d0e5df;
+}
+.result-box {
+    background: #d9f3eb;
+    border-left: 7px solid #159b78;
+    padding: 30px;
+    border-radius: 14px;
+    margin-top: 20px;
+}
+.result-box h1 {
+    color: #08785d;
+    font-size: 38px;
 }
 div.stButton > button {
-    background-color: #1769aa;
+    background-color: #159b78;
     color: white;
-    border-radius: 10px;
-    border: none;
-    height: 48px;
-    font-weight: bold;
+    border-radius: 9px;
     width: 100%;
-}
-div.stButton > button:hover {
-    background-color: #0e4f86;
-    color: white;
-}
-label {
-    color: #173b70 !important;
+    height: 48px;
+    border: none;
+    font-weight: bold;
 }
 </style>
 """, unsafe_allow_html=True)
 
-# Load and train model
+# Load model
 @st.cache_resource
 def train_model():
     df = pd.read_csv("CAR DETAILS FROM CAR DEKHO.csv")
-
     df = df.drop_duplicates()
-    df = df.dropna(subset=["year", "km_driven", "transmission"])
-
-    encoder = LabelEncoder()
-    df["transmission_encoded"] = encoder.fit_transform(
-        df["transmission"].astype(str)
+    df = df.dropna(
+        subset=["year", "km_driven", "selling_price"]
     )
 
     X = df[["year", "km_driven"]]
-    y = df["transmission_encoded"]
+    y = df["selling_price"]
 
-    model = LogisticRegression(max_iter=1000)
+    model = LinearRegression()
     model.fit(X, y)
 
-    return model, encoder
+    return model
 
-model, encoder = train_model()
+model = train_model()
 
-# Header
-st.markdown(
-    '<div class="main-title">🚘 DriveSelect</div>',
-    unsafe_allow_html=True
+# Sidebar
+st.sidebar.title("🚙 CarWise")
+st.sidebar.write("Vehicle Information")
+st.sidebar.markdown("---")
+
+year = st.sidebar.number_input(
+    "Manufacturing Year",
+    min_value=1990,
+    max_value=2026,
+    value=2015
 )
-st.markdown(
-    '<div class="subtitle">Smart Vehicle Transmission Classifier</div>',
-    unsafe_allow_html=True
+
+km_driven = st.sidebar.number_input(
+    "Kilometres Driven",
+    min_value=0,
+    value=50000,
+    step=1000
 )
 
-st.write("")
-st.markdown("---")
+predict = st.sidebar.button("Estimate Price")
 
-st.markdown("### Discover Your Vehicle Transmission")
+# Main page
+st.markdown("""
+<div class="header">
+    <h1>CarWise Price Estimator</h1>
+    <p>Discover the estimated value of your used car.</p>
+</div>
+""", unsafe_allow_html=True)
+
+st.subheader("Welcome to CarWise")
 st.write(
-    "Enter the vehicle details to predict whether the "
-    "transmission is Manual or Automatic."
+    "Get an estimated resale value using machine learning. "
+    "Enter your vehicle information in the sidebar."
 )
 
-# Layout
-left, right = st.columns([1.2, 1])
+# Information cards
+col1, col2 = st.columns(2)
 
-with left:
-    st.markdown(
-        '<div class="panel"><h3>🚗 Vehicle Information</h3>'
-        '<p>Provide the following details</p></div>',
-        unsafe_allow_html=True
-    )
+with col1:
+    st.info("📅 Manufacturing Year\n\nEnter the year your car was manufactured.")
 
-    year = st.number_input(
-        "Manufacturing Year",
-        min_value=1990,
-        max_value=2026,
-        value=2015
-    )
+with col2:
+    st.info("🛣️ Kilometres Driven\n\nEnter the total distance travelled.")
 
-    km_driven = st.number_input(
-        "Kilometres Driven",
-        min_value=0,
-        value=50000,
-        step=1000
-    )
+st.markdown("---")
+st.subheader("Your Price Estimate")
 
-    predict = st.button("Predict Transmission")
-
-with right:
-    st.markdown(
-        '<div class="panel"><h3>📋 About Prediction</h3>'
-        '<p>This machine learning model uses:</p>'
-        '<ul><li>Manufacturing Year</li>'
-        '<li>Kilometres Driven</li>'
-        '<li>Logistic Regression</li></ul></div>',
-        unsafe_allow_html=True
-    )
-
-    st.info(
-        "The prediction is based on patterns learned "
-        "from the training dataset."
-    )
-
-# Prediction
 if predict:
     input_data = pd.DataFrame({
         "year": [year],
@@ -153,23 +131,22 @@ if predict:
     })
 
     prediction = model.predict(input_data)[0]
-    transmission = encoder.inverse_transform([prediction])[0]
 
-    st.write("")
     st.markdown(
         f"""
-        <div class="result">
-            <h2>Predicted Transmission</h2>
-            <h1>🚘 {transmission}</h1>
-            <p>Machine Learning Prediction Result</p>
+        <div class="result-box">
+            <p>Estimated Selling Price</p>
+            <h1>₹ {prediction:,.2f}</h1>
+            <p>Based on Multiple Linear Regression</p>
         </div>
         """,
         unsafe_allow_html=True
     )
+else:
+    st.write("Your estimated car price will appear here after prediction.")
 
-st.write("")
 st.markdown("---")
 st.caption(
-    "DriveSelect | Logistic Regression | "
-    "Machine Learning Project"
+    "CarWise | Used Car Price Prediction | "
+    "Multiple Linear Regression"
 )
