@@ -9,18 +9,24 @@ st.set_page_config(
     layout="wide"
 )
 
-# Styling
+# Custom Styling
 st.markdown("""
 <style>
 .stApp {
     background-color: #f1f5f4;
+    color: #173b3a;
 }
+
+/* Sidebar */
 [data-testid="stSidebar"] {
     background-color: #173b3a;
 }
+
 [data-testid="stSidebar"] * {
     color: white !important;
 }
+
+/* Main Header */
 .header {
     background-color: #173b3a;
     padding: 30px;
@@ -28,13 +34,36 @@ st.markdown("""
     color: white;
     margin-bottom: 25px;
 }
+
 .header h1 {
     color: white;
     font-size: 36px;
 }
+
 .header p {
     color: #d0e5df;
 }
+
+/* Input Labels */
+.stApp label {
+    color: #173b3a !important;
+    font-weight: 600;
+}
+
+/* Input Box Text */
+.stApp input,
+.stApp [data-baseweb="input"] input {
+    color: black !important;
+    -webkit-text-fill-color: black !important;
+    background-color: white !important;
+}
+
+/* Input Box Background */
+.stNumberInput [data-baseweb="input"] {
+    background-color: white !important;
+}
+
+/* Prediction Result */
 .result-box {
     background: #d9f3eb;
     border-left: 7px solid #159b78;
@@ -42,27 +71,49 @@ st.markdown("""
     border-radius: 14px;
     margin-top: 20px;
 }
+
 .result-box h1 {
     color: #08785d;
     font-size: 38px;
 }
+
+.result-box p {
+    color: #173b3a;
+}
+
+/* Button */
 div.stButton > button {
     background-color: #159b78;
-    color: white;
+    color: white !important;
     border-radius: 9px;
     width: 100%;
     height: 48px;
     border: none;
     font-weight: bold;
 }
+
+div.stButton > button:hover {
+    background-color: #08785d;
+    color: white !important;
+}
+
+/* Info Boxes */
+[data-testid="stAlert"] {
+    background-color: #d9f3eb;
+    color: #173b3a;
+}
 </style>
 """, unsafe_allow_html=True)
 
-# Load model
+
+# Load and Train Model
 @st.cache_resource
 def train_model():
+
     df = pd.read_csv("CAR DETAILS FROM CAR DEKHO.csv")
+
     df = df.drop_duplicates()
+
     df = df.dropna(
         subset=["year", "km_driven", "selling_price"]
     )
@@ -75,7 +126,9 @@ def train_model():
 
     return model
 
+
 model = train_model()
+
 
 # Sidebar
 st.sidebar.title("🚙 CarWise")
@@ -86,7 +139,8 @@ year = st.sidebar.number_input(
     "Manufacturing Year",
     min_value=1990,
     max_value=2026,
-    value=2015
+    value=2015,
+    step=1
 )
 
 km_driven = st.sidebar.number_input(
@@ -98,7 +152,8 @@ km_driven = st.sidebar.number_input(
 
 predict = st.sidebar.button("Estimate Price")
 
-# Main page
+
+# Main Header
 st.markdown("""
 <div class="header">
     <h1>CarWise Price Estimator</h1>
@@ -106,25 +161,40 @@ st.markdown("""
 </div>
 """, unsafe_allow_html=True)
 
+
+# Introduction
 st.subheader("Welcome to CarWise")
+
 st.write(
     "Get an estimated resale value using machine learning. "
     "Enter your vehicle information in the sidebar."
 )
 
-# Information cards
+
+# Information Cards
 col1, col2 = st.columns(2)
 
 with col1:
-    st.info("📅 Manufacturing Year\n\nEnter the year your car was manufactured.")
+    st.info(
+        "📅 Manufacturing Year\n\n"
+        "Enter the year your car was manufactured."
+    )
 
 with col2:
-    st.info("🛣️ Kilometres Driven\n\nEnter the total distance travelled.")
+    st.info(
+        "🛣️ Kilometres Driven\n\n"
+        "Enter the total distance travelled."
+    )
+
 
 st.markdown("---")
+
 st.subheader("Your Price Estimate")
 
+
+# Prediction
 if predict:
+
     input_data = pd.DataFrame({
         "year": [year],
         "km_driven": [km_driven]
@@ -142,10 +212,18 @@ if predict:
         """,
         unsafe_allow_html=True
     )
-else:
-    st.write("Your estimated car price will appear here after prediction.")
 
+else:
+
+    st.write(
+        "Your estimated car price will appear here "
+        "after prediction."
+    )
+
+
+# Footer
 st.markdown("---")
+
 st.caption(
     "CarWise | Used Car Price Prediction | "
     "Multiple Linear Regression"
